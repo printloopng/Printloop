@@ -1,6 +1,6 @@
 {
   "name": "printloop-kiosk-app",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "PrintLoop Kiosk Application - Electron-based touchscreen UI for print shops",
   "main": "dist/main/main/index.js",
   "scripts": {

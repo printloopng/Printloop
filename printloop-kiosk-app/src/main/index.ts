@@ -1,16 +1,21 @@
-import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, shell } from 'electron';
 import * as path from 'path';
-import * as fs from 'fs';
 import { setupIpcHandlers, setMainWindow } from './ipc';
 import { startJobPoller, stopJobPoller } from './jobPoller';
 import { logger } from '../utils/logger';
 
-const APP_ROOT = path.join(__dirname, '..');
-
-const isDev = process.env.NODE_ENV === 'development';
+const isDev = !app.isPackaged && process.env.NODE_ENV === 'development';
 const isWindows = process.platform === 'win32';
 
 let mainWindow: BrowserWindow | null = null;
+
+function preloadPath() {
+  return path.join(__dirname, '../preload/index.js');
+}
+
+function rendererHtmlPath() {
+  return path.join(__dirname, '../../renderer/index.html');
+}
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -18,21 +23,29 @@ function createWindow() {
     height: 1080,
     fullscreen: !isDev,
     kiosk: !isDev,
-    frame: false,
+    frame: isDev,
     webPreferences: {
-      preload: path.join(__dirname, '../preload/index.js'),
+      preload: preloadPath(),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
     icon: path.join(__dirname, '../../../public/icon.png'),
+    backgroundColor: '#f8f4ed',
+    show: false,
+  });
+
+  mainWindow.once('ready-to-show', () => mainWindow?.show());
+
+  mainWindow.webContents.on('did-fail-load', (_event, code, desc, url) => {
+    logger.error({ code, desc, url, html: rendererHtmlPath() }, 'Renderer failed to load');
   });
 
   if (isDev) {
-    mainWindow.loadURL('http://localhost:5173');
-    mainWindow.webContents.openDevTools();
+    void mainWindow.loadURL('http://localhost:5173');
+    mainWindow.webContents.openDevTools({ mode: 'detach' });
   } else {
-    mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
+    void mainWindow.loadFile(rendererHtmlPath());
   }
 
   setMainWindow(mainWindow);
@@ -42,7 +55,7 @@ function createWindow() {
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    void shell.openExternal(url);
     return { action: 'deny' };
   });
 }
