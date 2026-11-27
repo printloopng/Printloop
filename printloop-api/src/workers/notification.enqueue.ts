@@ -4,18 +4,9 @@ import { notificationQueue } from '@/workers/queues';
 import { processNotification } from '@/workers/notification.handler';
 
 export type EnqueueNotificationOptions = {
-  /**
-   * When Redis is off, wait for the inline send to finish (invite
-   * emailSent, tests). Default: await in test, fire-and-forget elsewhere
-   * so HTTP handlers never hang on SMTP/SMS.
-   */
   awaitDelivery?: boolean;
 };
 
-/**
- * Queue a notification for the worker. When Redis is off (tests / local
- * without Redis), process inline.
- */
 export async function enqueueNotification(
   name: string,
   data: Record<string, unknown>,
