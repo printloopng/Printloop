@@ -148,7 +148,7 @@ export function SettingsScreen({
             <div className="settings-card-fields">
               <div className="form-group">
                 <div className="form-row">
-                  <label htmlFor="printerUri">Printer IPP address</label>
+                  <label htmlFor="printerUri">Printer address</label>
                   <button
                     type="button"
                     className="btn btn-secondary btn-compact"
@@ -168,7 +168,7 @@ export function SettingsScreen({
                 />
                 <p className="form-hint">
                   Network: <code>ipp://&lt;printer-ip&gt;/ipp/print</code> · Local CUPS:{' '}
-                  <code>ipp://localhost:631/printers/&lt;queue&gt;</code>
+                  <code>ipp://localhost:631/printers/&lt;queue&gt;</code> · Raw TCP (PDF-capable printers): <code>socket://&lt;printer-ip&gt;:9100</code>
                 </p>
               </div>
 

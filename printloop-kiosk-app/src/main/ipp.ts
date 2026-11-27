@@ -1,6 +1,7 @@
 import ipp from 'ipp';
 import { logger } from '../utils/logger';
 import { getSettings } from './settings';
+import { isRawUri, probeRaw, printRaw } from './raw';
 
 export interface PrinterInfo {
   uri: string;
@@ -71,6 +72,11 @@ async function getPrinterAttributes(printerUri: string): Promise<Record<string, 
 export async function listPrinters(): Promise<PrinterInfo[]> {
   const uri = getSettings().printerUri;
   if (!uri) return [];
+  if (isRawUri(uri)) {
+    const { state } = await getPrinterState(uri);
+    if (state === 'unreachable') return [];
+    return [{ uri, name: uri, makeAndModel: 'Raw TCP/IP printer', state, isDefault: true }];
+  }
   try {
     const attrs = await getPrinterAttributes(uri);
     return [
@@ -90,6 +96,10 @@ export async function listPrinters(): Promise<PrinterInfo[]> {
 
 export async function getPrinterState(printerUri: string): Promise<{ state: PrinterState; reasons?: string }> {
   try {
+    if (isRawUri(printerUri)) {
+      await probeRaw(printerUri);
+      return { state: 'idle' };
+    }
     const attrs = await getPrinterAttributes(printerUri);
     const reasons = [attrs['printer-state-reasons']].flat().filter((r) => r && r !== 'none').join(', ');
     return { state: PRINTER_STATES[attrs['printer-state']] ?? 'idle', reasons: reasons || undefined };
@@ -103,6 +113,8 @@ export async function printDocument(
   data: Buffer,
   opts: PrintOptions,
 ): Promise<{ jobId: string }> {
+  if (isRawUri(printerUri)) return printRaw(printerUri, data, opts);
+
   const jobAttrs: Record<string, unknown> = {};
   if (opts.copies && opts.copies > 1) jobAttrs.copies = opts.copies;
   if (opts.sided) jobAttrs.sides = opts.sided === 'double' ? 'two-sided-long-edge' : 'one-sided';

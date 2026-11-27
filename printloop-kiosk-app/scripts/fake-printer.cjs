@@ -1,4 +1,5 @@
 const http = require("node:http");
+const net = require("node:net");
 const fs = require("node:fs");
 const path = require("node:path");
 const ipp = require("ipp");
@@ -103,3 +104,26 @@ http
   .listen(port, () => {
     console.log(`[fake-printer] ipp://localhost:${port}/ipp/print  (jobs saved to ${outDir})`);
   });
+
+const rawPort = Number(process.env.RAW_PORT || 9100);
+
+net
+  .createServer((socket) => {
+    const chunks = [];
+    socket.on("data", (c) => chunks.push(c));
+    socket.on("error", () => undefined);
+    socket.on("end", () => {
+      const raw = Buffer.concat(chunks);
+      const start = raw.indexOf("%PDF");
+      if (start < 0) return;
+      const end = raw.lastIndexOf("\x1B%-12345X@PJL EOJ");
+      const id = nextJobId++;
+      const file = path.join(outDir, `${String(id).padStart(3, "0")}-raw.pdf`);
+      const pdf = raw.subarray(start, end < 0 ? raw.length : end);
+      fs.writeFileSync(file, pdf);
+      const header = raw.subarray(0, start).toString("ascii").split("\x1B%-12345X").join("").trim().split("\r\n");
+      console.log(`[fake-printer] raw job ${id} ${pdf.length} bytes ${JSON.stringify(header)} -> ${file}`);
+    });
+  })
+  .on("error", (err) => console.log(`[fake-printer] raw port ${rawPort} unavailable: ${err.message}`))
+  .listen(rawPort, () => console.log(`[fake-printer] socket://localhost:${rawPort}`));

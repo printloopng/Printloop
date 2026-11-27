@@ -87,7 +87,12 @@ short-lived signed URLs from the API, so the kiosk holds no storage credentials.
 npm run fake-printer   # fake IPP printer on ipp://localhost:6310/ipp/print
 ```
 
-Point the kiosk's printer setting at that address. Every job it receives is saved as a PDF in `fake-printer-output/`.
+Point the kiosk's printer setting at that address. Every job it receives is saved as a PDF in `fake-printer-output/`. It also listens for raw TCP jobs on `socket://localhost:9100`.
+
+## Printer addresses
+
+- `ipp://<printer-ip>/ipp/print`: preferred. The printer reports its state and takes copies, duplex, colour and paper size.
+- `socket://<printer-ip>:9100`: raw TCP. The printer must print PDF itself and understand PJL. Options are sent as PJL, and the printer reports nothing back, so a job counts as sent once the data is delivered.
 
 ## Building Installers
 
